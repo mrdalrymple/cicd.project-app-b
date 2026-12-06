@@ -1,0 +1,50 @@
+# greeter consumes the mrdalrymple/greet package produced by project-app and
+# builds a Linux and a Windows executable on top of it, each linking the
+# library built for that OS.
+#
+# NOTE: package dependency resolution is not implemented in the tool yet
+# (see tool/examples.md). This file validates, but a run fails at inbox
+# transfer until the runner can materialize dependency.* inboxes.
+dependencies:
+  greet:
+    package: mrdalrymple/greet
+    version: "0.1.0"
+
+stages:
+  build-linux:
+    container:
+      dockerfile: Dockerfile.linux
+      context: .
+      platform: linux/amd64
+    inbox:
+      greet: dependency.greet
+    steps:
+      - mkdir -p build
+      - g++ -std=c++17 -O2 -Wall -Wextra -pedantic -I${{ inbox.greet }}/include src/main.cpp ${{ inbox.greet }}/linux/libgreet.a -o build/greeter
+      - ./build/greeter CI
+    outbox:
+      - build/greeter
+
+  build-windows:
+    container:
+      dockerfile: Dockerfile.windows
+      context: .
+      platform: windows/amd64
+    inbox:
+      greet: dependency.greet
+    steps:
+      - New-Item -ItemType Directory -Force -Path build | Out-Null
+      - g++ -std=c++17 -O2 -Wall -Wextra -pedantic -I${{ inbox.greet }}\include src/main.cpp ${{ inbox.greet }}\windows\libgreet.a -o build/greeter.exe; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - ./build/greeter.exe CI; if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    outbox:
+      - build/greeter.exe
+
+artifacts:
+  greeter:
+    package: mrdalrymple/greeter
+    version: "0.1.0"
+    files:
+      - from: build-linux/build/greeter
+        to: linux/
+      - from: build-windows/build/greeter.exe
+        to: windows/
