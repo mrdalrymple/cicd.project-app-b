@@ -2,9 +2,8 @@
 # builds a Linux and a Windows executable on top of it, each linking the
 # library built for that OS.
 #
-# NOTE: package dependency resolution is not implemented in the tool yet
-# (see tool/examples.md). This file validates, but a run fails at inbox
-# transfer until the runner can materialize dependency.* inboxes.
+# project-app must have published the package first; until then a build of
+# this repository is held as blocked.
 dependencies:
   greet:
     package: mrdalrymple/greet
@@ -39,9 +38,8 @@ stages:
     outbox:
       - build/greeter.exe
 
-artifacts:
-  greeter:
-    package: mrdalrymple/greeter
+packages:
+  mrdalrymple/greeter:
     version: "0.1.0"
     files:
       - from: build-linux/build/greeter
